@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
   <title>Digital Arrest Shield — Command Console</title>
   <style>
     :root {
@@ -57,7 +58,7 @@
     .header-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
     .api-input {
-      width: 260px;
+      width: 320px;
       padding: 8px 10px;
       border-radius: 8px;
       border: 1px solid var(--border);
@@ -202,7 +203,12 @@
       <span class="badge">1930 HELPLINE</span>
     </div>
     <div class="header-actions">
-      <input id="apiBase" class="api-input" value="http://127.0.0.1:8000/api/v1" title="FastAPI Base URL" />
+      <input
+        id="apiBase"
+        class="api-input"
+        value="https://digital-arrest-shield-urfi.onrender.com/api/v1"
+        title="FastAPI Base URL"
+      />
       <a class="helpline-link" style="margin-top:0; padding:7px 11px;" href="tel:1930">Call 1930</a>
       <button class="secondary small" onclick="loadDashboard()">Refresh</button>
     </div>
@@ -360,17 +366,20 @@
   </main>
 
   <script>
+    const DEFAULT_API = "https://digital-arrest-shield-urfi.onrender.com/api/v1";
     const errBox = document.getElementById("errBox");
     let dashboardCache = { call_logs: [], fraud_numbers: [], reports: [], city_heatmap: [] };
 
     function getApi() {
       const input = document.getElementById("apiBase");
-      let raw = (input.value || "").trim();
+      const params = new URLSearchParams(window.location.search);
+      const fromQuery = params.get("api");
+      let raw = (fromQuery || input.value || "").trim();
       const matches = raw.match(/https?:\/\/[^\s\]"]+/g);
       if (matches && matches.length) {
         raw = matches[matches.length - 1];
       }
-      const clean = raw.replace(/\/+$/, "") || "http://127.0.0.1:8000/api/v1";
+      const clean = raw.replace(/\/+$/, "") || DEFAULT_API;
       input.value = clean;
       return clean;
     }
