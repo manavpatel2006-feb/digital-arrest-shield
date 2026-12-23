@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Digital Arrest Shield — Command Console</title>
+  <style>
+    :root {
+      --bg: #070d19;
+      --panel: #0f172a;
+      --panel-2: #162238;
+      --border: #24344d;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --danger-bg: #450a0a;
+      --danger-border: #ef4444;
+      --safe-bg: #052e16;
+      --safe-border: #22c55e;
+      --warn-bg: #451a03;
+      --warn-border: #f59e0b;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top, #101e38 0%, var(--bg) 55%);
+      color: var(--text);
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(10px);
+      background: rgba(7, 13, 25, 0.88);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .badge {
+      background: #dc2626;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .header-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    .api-input {
+      width: 260px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      font-size: 13px;
+    }
+
+    main { max-width: 1280px; margin: 24px auto; padding: 0 20px 48px; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .stat-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .stat-label { color: var(--muted); font-size: 13px; }
+    .stat-value { font-size: 28px; font-weight: 700; margin-top: 6px; }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+    .stack { display: flex; flex-direction: column; gap: 18px; }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+    .card h3 { margin: 0 0 12px; font-size: 17px; }
+
+    label { display: block; font-size: 12px; color: var(--muted); margin-top: 10px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      margin-top: 5px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+    }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    button {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: var(--accent-hover); }
+    button.secondary { background: var(--panel-2); border-color: var(--border); color: var(--text); }
+    button.danger { background: #b91c1c; }
+    button.small { margin-top: 0; padding: 7px 11px; font-size: 13px; }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .helpline-link {
+      display: inline-block;
+      margin-top: 12px;
+      padding: 9px 12px;
+      border-radius: 9px;
+      background: #7f1d1d;
+      color: #fff;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .banner {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      line-height: 1.5;
+      display: none;
+      white-space: pre-line;
+    }
+    .banner.danger { background: var(--danger-bg); border: 1px solid var(--danger-border); color: #fecaca; display: block; }
+    .banner.safe { background: var(--safe-bg); border: 1px solid var(--safe-border); color: #bbf7d0; display: block; }
+    .banner.warn { background: var(--warn-bg); border: 1px solid var(--warn-border); color: #fde68a; display: block; }
+
+    .err { color: #fca5a5; font-size: 13px; white-space: pre-wrap; margin-bottom: 12px; }
+
+    .heatmap-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+    .heat-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .tab-btn { margin-top: 0; background: var(--panel-2); border: 1px solid var(--border); color: var(--muted); }
+    .tab-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; }
+
+    .pill {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .pill.red { background: #7f1d1d; color: #fecaca; }
+    .pill.green { background: #14532d; color: #bbf7d0; }
+    .pill.amber { background: #78350f; color: #fde68a; }
+
+    @media (max-width: 960px) {
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .workspace { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .stats, .two-col { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <strong>Digital Arrest Shield</strong>
+      <span class="badge">1930 HELPLINE</span>
+    </div>
+    <div class="header-actions">
+      <input id="apiBase" class="api-input" value="http://127.0.0.1:8000/api/v1" title="FastAPI Base URL" />
+      <a class="helpline-link" style="margin-top:0; padding:7px 11px;" href="tel:1930">Call 1930</a>
+      <button class="secondary small" onclick="loadDashboard()">Refresh</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="errBox" class="err"></div>
+
+    <section class="stats">
+      <div class="stat-card">
+        <div class="stat-label">Calls Analyzed</div>
+        <div class="stat-value" id="sCalls">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Alerts Triggered</div>
+        <div class="stat-value" id="sAlerts">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Fraud Numbers</div>
+        <div class="stat-value" id="sNumbers">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Reports</div>
+        <div class="stat-value" id="sReports">0</div>
+      </div>
+    </section>
+
+    <section class="workspace">
+      <div class="card">
+        <h3>Live Call Transcript Analyzer (Gemini + Rule Fallback)</h3>
+        <div class="two-col">
+          <div>
+            <label for="callerNumber">Caller Number</label>
+            <input id="callerNumber" value="+919876543210" />
+          </div>
+          <div>
+            <label for="lang">Alert Language</label>
+            <select id="lang">
+              <option value="gujarati">Gujarati</option>
+              <option value="hindi">Hindi</option>
+              <option value="hinglish">Hinglish</option>
+              <option value="english">English</option>
+            </select>
+          </div>
+        </div>
+        <div class="two-col">
+          <div>
+            <label for="city">City</label>
+            <input id="city" value="Ahmedabad" />
+          </div>
+          <div>
+            <label for="visionScore">Vision Risk Score (0-100)</label>
+            <input id="visionScore" type="number" min="0" max="100" value="0" />
+          </div>
+        </div>
+        <label for="transcript">Call Transcript</label>
+        <textarea id="transcript" rows="4">Tame CBI mathi bolu chhu, tamaru digital arrest thayo chhe, aa vat secret rakhjo.</textarea>
+        <div class="btn-row">
+          <button onclick="analyzeCall()">Analyze &amp; Save Log</button>
+          <button class="secondary" onclick="fillDemoScam()">Load Demo Scam</button>
+          <button class="danger" onclick="oneTapReportFromCaller()">One-Tap Report 1930</button>
+        </div>
+        <div id="alertBox" class="banner"></div>
+      </div>
+
+      <div class="stack">
+        <div class="card">
+          <h3>Report Scam Number (1930 Registry)</h3>
+          <div class="two-col">
+            <div>
+              <label for="reportNumber">Phone Number</label>
+              <input id="reportNumber" placeholder="+919999988888" />
+            </div>
+            <div>
+              <label for="reportCity">City</label>
+              <input id="reportCity" value="Ahmedabad" />
+            </div>
+          </div>
+          <label for="reportSummary">Scam Summary</label>
+          <textarea id="reportSummary" rows="2">Fake police video call demanding money.</textarea>
+          <div class="btn-row">
+            <button class="danger" onclick="submitReport()">Submit Report</button>
+            <a class="helpline-link" href="https://cybercrime.gov.in/" target="_blank" rel="noreferrer">cybercrime.gov.in</a>
+          </div>
+          <div id="reportBox" class="banner"></div>
+        </div>
+
+        <div class="card">
+          <h3>Cyber Security Number Check (APK / Call Screening)</h3>
+          <label for="checkNumber">Phone Number</label>
+          <input id="checkNumber" value="+919876543210" />
+          <button onclick="checkCyberNumber()">Run Cyber Check</button>
+          <div id="cyberBox" class="banner"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" style="margin-bottom:20px;">
+      <h3>City-Wise Fraud Heatmap</h3>
+      <div id="heatmapBox" class="heatmap-list">
+        <div class="heat-item"><span>No city reports yet</span><strong>0</strong></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="tabs">
+        <button id="tabLogs" class="tab-btn active" onclick="switchTab('logs')">Recent Call Logs</button>
+        <button id="tabNumbers" class="tab-btn" onclick="switchTab('numbers')">Fraud Numbers</button>
+        <button id="tabReports" class="tab-btn" onclick="switchTab('reports')">Reports</button>
+      </div>
+
+      <div id="panelLogs" class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Caller</th>
+              <th>Score</th>
+              <th>Alert</th>
+              <th>Transcript</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="logsBody"></tbody>
+        </table>
+      </div>
+
+      <div id="panelNumbers" class="table-wrap" style="display:none;">
+        <table>
+          <thead>
+            <tr>
+              <th>Phone Number</th>
+              <th>Risk Level</th>
+              <th>Reports</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="numbersBody"></tbody>
+        </table>
+      </div>
+
+      <div id="panelReports" class="table-wrap" style="display:none;">
+        <table>
+          <thead>
+            <tr>
+              <th>Reported Number</th>
+              <th>City</th>
+              <th>State</th>
+              <th>Summary</th>
+            </tr>
+          </thead>
+          <tbody id="reportsBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const errBox = document.getElementById("errBox");
+    let dashboardCache = { call_logs: [], fraud_numbers: [], reports: [], city_heatmap: [] };
+
+    function getApi() {
+      const input = document.getElementById("apiBase");
+      let raw = (input.value || "").trim();
+      const matches = raw.match(/https?:\/\/[^\s\]"]+/g);
+      if (matches && matches.length) {
+        raw = matches[matches.length - 1];
+      }
+      const clean = raw.replace(/\/+$/, "") || "http://127.0.0.1:8000/api/v1";
+      input.value = clean;
+      return clean;
+    }
+
+    function setBanner(id, type, text) {
+      const el = document.getElementById(id);
+      el.className = `banner ${type}`;
+      el.textContent = text;
+    }
+
+    function esc(v) {
+      return String(v ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function fillDemoScam() {
+      document.getElementById("callerNumber").value = "+919876543210";
+      document.getElementById("lang").value = "gujarati";
+      document.getElementById("city").value = "Ahmedabad";
+      document.getElementById("visionScore").value = "90";
+      document.getElementById("transcript").value =
+        "Tame CBI mathi bolu chhu, tamaru digital arrest thayo chhe, aa vat secret rakhjo.";
+    }
+
+    function switchTab(name) {
+      ["logs", "numbers", "reports"].forEach(t => {
+        const cap = t[0].toUpperCase() + t.slice(1);
+        document.getElementById(`tab${cap}`).classList.toggle("active", t === name);
+        document.getElementById(`panel${cap}`).style.display = t === name ? "block" : "none";
+      });
+    }
+
+    function quickCheck(num) {
+      document.getElementById("checkNumber").value = num;
+      checkCyberNumber();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderHeatmap(items) {
+      const box = document.getElementById("heatmapBox");
+      if (!items || !items.length) {
+        box.innerHTML = `<div class="heat-item"><span>No city reports yet</span><strong>0</strong></div>`;
+        return;
+      }
+      box.innerHTML = items.map(item => `
+        <div class="heat-item">
+          <span>${esc(item.city)}</span>
+          <span class="pill red">${esc(item.reports)}</span>
+        </div>
+      `).join("");
+    }
+
+    function renderTables() {
+      const logs = dashboardCache.call_logs || [];
+      document.getElementById("logsBody").innerHTML = logs.length
+        ? logs.map(l => {
+            const score = l.combined_risk_score ?? l.audio_risk_score ?? "-";
+            const isAlert = Boolean(l.alert_triggered);
+            const caller = l.caller_number ?? "-";
+            return `<tr>
+              <td>${esc(caller)}</td>
+              <td>${esc(score)}</td>
+              <td><span class="pill ${isAlert ? "red" : "green"}">${isAlert ? "RED ALERT" : "SAFE"}</span></td>
+              <td>${esc(String(l.detected_transcript || "").slice(0, 110))}</td>
+              <td><button class="secondary small" onclick="quickCheck('${esc(caller)}')">Check</button></td>
+            </tr>`;
+          }).join("")
+        : `<tr><td colspan="5">No call logs yet.</td></tr>`;
+
+      const nums = dashboardCache.fraud_numbers || [];
+      document.getElementById("numbersBody").innerHTML = nums.length
+        ? nums.map(n => {
+            const phone = n.phone_number ?? "-";
+            const level = String(n.risk_level || "HIGH").toUpperCase();
+            const pillClass = level === "CRITICAL" ? "red" : "amber";
+            return `<tr>
+              <td>${esc(phone)}</td>
+              <td><span class="pill ${pillClass}">${esc(level)}</span></td>
+              <td>${esc(n.report_count ?? 1)}</td>
+              <td><button class="secondary small" onclick="quickCheck('${esc(phone)}')">Check</button></td>
+            </tr>`;
+          }).join("")
+        : `<tr><td colspan="4">No fraud numbers registered yet.</td></tr>`;
+
+      const reps = dashboardCache.reports || [];
+      document.getElementById("reportsBody").innerHTML = reps.length
+        ? reps.map(r => `<tr>
+            <td>${esc(r.reported_number ?? "-")}</td>
+            <td>${esc(r.city ?? "-")}</td>
+            <td>${esc(r.state ?? "-")}</td>
+            <td>${esc(r.scam_summary ?? "-")}</td>
+          </tr>`).join("")
+        : `<tr><td colspan="4">No reports submitted yet.</td></tr>`;
+    }
+
+    async function loadDashboard() {
+      try {
+        errBox.textContent = "";
+        const res = await fetch(`${getApi()}/dashboard`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
+        const data = await res.json();
+        dashboardCache = data;
+
+        const s = data.stats || {};
+        document.getElementById("sCalls").textContent = s.total_calls_analyzed ?? 0;
+        document.getElementById("sAlerts").textContent = s.alerts_triggered ?? s.scams_blocked ?? 0;
+        document.getElementById("sNumbers").textContent = s.known_fraud_numbers ?? s.fraud_numbers ?? 0;
+        document.getElementById("sReports").textContent = s.total_reports ?? s.reports ?? 0;
+
+        renderHeatmap(data.city_heatmap || []);
+        renderTables();
+      } catch (e) {
+        errBox.textContent = "Dashboard load failed: " + e.message;
+      }
+    }
+
+    async function analyzeCall() {
+      try {
+        errBox.textContent = "";
+        const payload = {
+          caller_number: document.getElementById("callerNumber").value.trim(),
+          language: document.getElementById("lang").value,
+          city: document.getElementById("city").value.trim() || "Ahmedabad",
+          vision_risk_score: Number(document.getElementById("visionScore").value || 0),
+          transcript: document.getElementById("transcript").value.trim(),
+        };
+        const res = await fetch(`${getApi()}/analyze-text`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const out = await res.json();
+        if (!res.ok) throw new Error(JSON.stringify(out));
+        const alerts = out.alerts || {};
+        const multiText = [
+          alerts.gujarati ? `GU: ${alerts.gujarati}` : "",
+          alerts.hindi ? `HI: ${alerts.hindi}` : "",
+          alerts.english ? `EN: ${alerts.english}` : "",
+        ].filter(Boolean).join("\n");
+        setBanner(
+          "alertBox",
+          out.alert_triggered ? "danger" : "safe",
+          `Score: ${out.combined_risk_score} (Audio: ${out.audio_risk_score}) | Alert: ${out.alert_triggered}\n${multiText || out.alert_message}`
+        );
+        loadDashboard();
+      } catch (e) {
+        errBox.textContent = "Analyze failed: " + e.message;
+      }
+    }
+
+    async function sendReport(phone, city, summary, helplineDialed) {
+      const res = await fetch(`${getApi()}/report`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          reported_number: phone,
+          city: city || "Ahmedabad",
+          state: "Gujarat",
+          scam_summary: summary || "Digital arrest scam report.",
+          helpline_1930_dialed: Boolean(helplineDialed),
+        }),
+      });
+      const out = await res.json();
+      if (!res.ok) throw new Error(JSON.stringify(out));
+      return out;
+    }
+
+    async function submitReport() {
+      try {
+        errBox.textContent = "";
+        const phone = document.getElementById("reportNumber").value.trim();
+        if (!phone) throw new Error("Please enter a phone number to report.");
+        await sendReport(
+          phone,
+          document.getElementById("reportCity").value.trim(),
+          document.getElementById("reportSummary").value.trim(),
+          false
+        );
+        setBanner("reportBox", "warn", `Reported ${phone} to 1930 registry and updated heatmap.`);
+        loadDashboard();
+      } catch (e) {
+        errBox.textContent = "Report failed: " + e.message;
+      }
+    }
+
+    async function oneTapReportFromCaller() {
+      try {
+        errBox.textContent = "";
+        const phone = document.getElementById("callerNumber").value.trim();
+        const city = document.getElementById("city").value.trim() || "Ahmedabad";
+        const summary = document.getElementById("transcript").value.trim();
+        await sendReport(phone, city, summary, true);
+        setBanner("alertBox", "danger", `One-Tap Report logged for ${phone} (${city}). Dialing 1930...`);
+        loadDashboard();
+        window.location.href = "tel:1930";
+      } catch (e) {
+        errBox.textContent = "One-tap report failed: " + e.message;
+      }
+    }
+
+    async function checkCyberNumber() {
+      try {
+        errBox.textContent = "";
+        const phone = document.getElementById("checkNumber").value.trim();
+        const res = await fetch(`${getApi()}/cyber-check`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ phone_number: phone }),
+        });
+        const out = await res.json();
+        if (!res.ok) throw new Error(JSON.stringify(out));
+        setBanner(
+          "cyberBox",
+          out.is_scam ? "danger" : "safe",
+          `${out.action} | Risk: ${out.risk_level} | Reports: ${out.report_count} | ${out.alert_message}`
+        );
+      } catch (e) {
+        errBox.textContent = "Cyber check failed: " + e.message;
+      }
+    }
+
+    loadDashboard();
+  </script>
+</body>
+</html>
